@@ -9029,18 +9029,14 @@
    "tests": []
   },
   "39": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
      "note": "failure text: 'Incorrect player'",
      "source": "PrerequisiteType.tbl 39 localizedTextIdError"
-    },
-    {
-     "address": "0x1404a2100",
-     "kind": "client-decompile",
-     "note": "evaluated inline in the switch",
-     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
      "kind": "nf",
@@ -9050,24 +9046,28 @@
      "kind": "data-correlation",
      "note": "200 conditions; comparisons {1: 161, 2: 39}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 39"
-     ],
-     "statement": "The condition tests what the failure text names ('Incorrect player'); which field (objectId or value) it compares, and how, is not known"
+     "address": "0x1404a2100",
+     "kind": "client-decompile",
+     "note": "case 0x27: *(int *)(unit + 0x80) == 0x14, the unit's type against 20 (NexusForever EntityType.Player), then the shared tail at 0x1404a22ec: comparison 1 the answer, 2 its negation, else 0",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
+    },
+    {
+     "kind": "client-table",
+     "note": "AMP Sunder (135) \"Landing a Critical Hit on a player applies an Expose\": its proc's dataBits06 is 1050, a single IsPlayer Equal condition; Debilitative Armor (769) \"Taking damage from a player\" the same",
+     "source": "en-US AMP tooltips (texts.json) against the AMPs' Proc rows"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Incorrect player'.",
+   "hypotheses": [],
+   "meaning": "The unit is a player (Equal) or is not (NotEqual); any other comparison is false. objectId and value are not read.",
    "name": "IsPlayer",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "4": {
    "consumers": [],
@@ -9785,18 +9785,14 @@
    "tests": []
   },
   "56": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
      "note": "failure text: 'Requirements not met'",
      "source": "PrerequisiteType.tbl 56 localizedTextIdError"
-    },
-    {
-     "address": "0x1404a2100",
-     "kind": "client-decompile",
-     "note": "evaluated inline in the switch",
-     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
      "kind": "nf",
@@ -9806,15 +9802,28 @@
      "kind": "data-correlation",
      "note": "124 conditions; comparisons {1: 64, 2: 60}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "address": "0x1404a2100",
+     "kind": "client-decompile",
+     "note": "case 0x38: value < 0x1c and *(longlong *)(unit + 0x2d8 + value * 0x10) != 0, the unit's slot for that CC state, then the shared tail at 0x1404a22ec",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
+    },
+    {
+     "kind": "client-table",
+     "note": "AMP No Remorse (465) \"Deals an additional ... magic damage to Snared Foes\": 14859 is 56 Equal 21 (Snare); Entrapment (645) \"Snared or Rooted\": 37425 is 56 = 21 or 56 = 2 (Root); Empowered Attacks (816) \"a Taunted foe\": 22935 is 56 = 13 (Taunt)",
+     "source": "en-US AMP tooltips (texts.json) against the AMPs' Proc rows"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown56",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "meaning": "The unit is under crowd control state `value` (0-27, CCState) (Equal) or is not (NotEqual); any other comparison is false. objectId is not read.",
+   "name": "CCState",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "59": {
    "consumers": [
@@ -10602,18 +10611,14 @@
    "tests": []
   },
   "77": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
      "note": "failure text: 'Requirements not met'",
      "source": "PrerequisiteType.tbl 77 localizedTextIdError"
-    },
-    {
-     "address": "0x1404a2100",
-     "kind": "client-decompile",
-     "note": "evaluated inline in the switch",
-     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
      "kind": "nf",
@@ -10623,15 +10628,28 @@
      "kind": "data-correlation",
      "note": "9 conditions; comparisons {1: 5, 2: 4}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "address": "0x1404a2100",
+     "kind": "client-decompile",
+     "note": "case 0x4d: walks the 28 CC state slots at unit + 0x2d8 (stride 0x10); any set is 1 (0x1404a257c), none 0, then the shared tail at 0x1404a22ec",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
+    },
+    {
+     "kind": "client-table",
+     "note": "AMP Overpower (199) \"Landing a hit on foes that are under the effects of any CC\": 36905 is a single 77 Equal condition",
+     "source": "en-US AMP tooltips (texts.json) against the AMPs' Proc rows"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown77",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "meaning": "The unit is under any crowd control state (Equal) or none (NotEqual); any other comparison is false. objectId and value are not read.",
+   "name": "AnyCCState",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "78": {
    "consumers": [],
@@ -11366,18 +11384,14 @@
    "tests": []
   },
   "95": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
      "note": "failure text: 'Distance requirements not met'",
      "source": "PrerequisiteType.tbl 95 localizedTextIdError"
-    },
-    {
-     "address": "0x1404a2100",
-     "kind": "client-decompile",
-     "note": "evaluated inline in the switch",
-     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
      "kind": "nf",
@@ -11387,24 +11401,28 @@
      "kind": "data-correlation",
      "note": "59 conditions; comparisons {1: 4, 2: 2, 3: 11, 4: 7, 5: 4, 6: 31}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 95"
-     ],
-     "statement": "The condition tests what the failure text names ('Distance requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "address": "0x1404a2100",
+     "kind": "client-decompile",
+     "note": "case 0x5f: with the other unit (param_2[1]), dx*dx + dy*dy + dz*dz of the positions at +0x11e0 passed to the integer compare FUN_1404a2090 against value * value; without it, comparison 2 is 1 and the rest 0",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
+    },
+    {
+     "kind": "client-table",
+     "note": "AMP True Sight (294) \"Landing a hit on a foe beyond 15m ... 15-25m ... 25m+\": 36893 is 95 >= 15 and 95 < 25, 36895 is 95 >= 25",
+     "source": "en-US AMP tooltips (texts.json) against the AMPs' Proc rows"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Distance requirements not met'.",
+   "hypotheses": [],
+   "meaning": "The squared distance between the unit and the other unit of the check, truncated to an integer, compared with value * value by any comparison; with no other unit only NotEqual holds.",
    "name": "Distance",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_types_test.exs"
+   ]
   },
   "96": {
    "consumers": [],

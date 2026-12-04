@@ -185,6 +185,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       `atan2(ref.x - pos.x, ref.z - pos.z) - ref yaw`; it holds within `angleRange / 2`
       of `angleCenter`. Equal holds inside, NotEqual outside; with no other unit or no
       row, Equal fails and NotEqual holds.
+    * 39 IsPlayer ("Incorrect player"), 56 CCState, 77 AnyCCState and 95 Distance, read
+      from the client's switch (WildStar64.exe 0x1404a2100). 39 (case 0x27) compares the
+      unit's type field (+0x80) with 0x14, the Player entity type (NexusForever
+      `EntityType.Player`, 20). 56 (case 0x38) asks whether the unit's slot for CC state
+      `value` (+0x2d8 + value * 16, 28 slots) is set: the unit is under that crowd control.
+      77 (case 0x4d) asks the same of any of the 28 slots. For the three, Equal is the
+      answer, NotEqual its negation, any other comparison false (the shared tail at
+      0x1404a22ec); `objectId` is not read. 95 (case 0x5f) takes the squared distance
+      between the unit and the other unit (`met?/3`; positions at +0x11e0), truncated to
+      an integer, and compares it with `value * value` by any comparison (FUN_1404a2090);
+      with no other unit only NotEqual holds. The AMP tooltips agree: No Remorse's "Snared
+      Foes" is 56 with `value` 21 (Snare), Entrapment's "Snared or Rooted" 21 or 2 (Root),
+      Empowered Attacks' "a Taunted foe" 13; Overpower's "under the effects of any CC" is
+      77; Sunder's "on a player" 39; True Sight's "beyond 15m" and "15-25m" are 95 with
+      ">= 15" and "< 25".
   """
 
   alias BezgelorData.Store
@@ -234,6 +249,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_is_player 39
+  @type_cc_state 56
+  @type_any_cc_state 77
+  @type_distance 95
+
+  # The client's CC state slots (0x1404a2100 cases 0x38 and 0x4d: 28 of them).
+  @cc_state_slots 28
+  # NexusForever EntityType.Player, the unit type field the client compares (case 0x27).
+  @entity_type_player 20
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -277,7 +301,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_random_percent,
                    @type_quest_objective,
                    @type_spell_effect,
-                   @type_eldan_augmentation
+                   @type_eldan_augmentation,
+                   @type_is_player,
+                   @type_cc_state,
+                   @type_any_cc_state,
+                   @type_distance
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -448,7 +476,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :max_health,
         :items,
         :character_id,
-        :random_roll
+        :random_roll,
+        :type,
+        :entity_type,
+        :cc_states
       ]
     }
   end
@@ -560,6 +591,28 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       {@equal, inside?} -> inside? == true
       {@not_equal, inside?} -> inside? != true
       _ -> :unhandled
+    end
+  end
+
+  # IsPlayer (39), CCState (56), AnyCCState (77): yes/no answers (the moduledoc).
+  defp condition_met?({@type_is_player, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Map.get(unit, :type) == :player or Map.get(unit, :entity_type) == @entity_type_player)
+
+  defp condition_met?({@type_cc_state, comparison, _object_id, state}, unit),
+    do: yes_no(comparison, state in 0..(@cc_state_slots - 1) and state in (Map.get(unit, :cc_states) || []))
+
+  defp condition_met?({@type_any_cc_state, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Enum.any?(Map.get(unit, :cc_states) || [], &(&1 in 0..(@cc_state_slots - 1))))
+
+  # Distance (95): the squared distance to the other unit against `value` squared.
+  defp condition_met?({@type_distance, comparison, _object_id, value}, unit) do
+    case {Map.get(unit, :position), Map.get(Map.get(unit, :prerequisite_other_unit) || %{}, :position)} do
+      {{x1, y1, z1}, {x2, y2, z2}} ->
+        squared = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1)
+        compare_value(comparison, trunc(squared), value * value)
+
+      _ ->
+        comparison == @not_equal
     end
   end
 
@@ -917,6 +970,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@equal, object_id, set), do: object_id in set
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
+
+  # The client's shared tail for yes/no checks (0x1404a22ec): Equal the answer, NotEqual its
+  # negation, any other comparison false.
+  defp yes_no(@equal, answer), do: answer
+  defp yes_no(@not_equal, answer), do: not answer
+  defp yes_no(_comparison, _answer), do: false
 
   defp compare_value(@equal, actual, value), do: actual == value
   defp compare_value(@not_equal, actual, value), do: actual != value
