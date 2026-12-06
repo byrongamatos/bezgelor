@@ -162,7 +162,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
                 spell4_effect_id: 140_383,
                 effect_unique_id: 2,
                 delay_time: 166,
-                time_remaining: -1,
+                # An instant hit: 0 (-1 is for an effect that lasts until removed).
+                time_remaining: 0,
                 damage: damage
               }
             ]

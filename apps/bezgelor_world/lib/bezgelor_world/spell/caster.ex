@@ -4522,7 +4522,7 @@ defmodule BezgelorWorld.Spell.Caster do
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
               delay_time: if(go_shift > 0 and go_delayed_row?(e.entry), do: go_shift, else: 0),
-              time_remaining: Map.get(e, :time_remaining, -1),
+              time_remaining: time_remaining(e),
               damage: Map.get(e, :damage)
             }
           end)
@@ -4891,4 +4891,18 @@ defmodule BezgelorWorld.Spell.Caster do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
   end
+
+  # A ServerSpellGo entry's TimeRemaining: the effect's duration; -1 only for an effect that lasts
+  # until removed (`AuraEffects.lasting?/1`); 0 for an instant one (a RavelSignal, a Proxy, a hit).
+  # The client's buff on a target lasts the unsigned maximum of its entries' times (0 there means the
+  # effect's own durationTime), so one -1 made every buff with an instant entry beside it show no
+  # time (Kick's Knockdown, Lightning Rod 39793): docs/research/2026-12-06-buff-time.md.
+  defp time_remaining(e) do
+    cond do
+      Map.get(e, :time_remaining, -1) > 0 -> e.time_remaining
+      BezgelorWorld.Spell.AuraEffects.lasting?(e.entry) -> -1
+      true -> 0
+    end
+  end
+
 end
