@@ -49,6 +49,9 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     # track claim (RewardTrack) and a reward rotation payout.
     account_item: 0x15,
     reward: 0x27,
+    # GenericUnlock: a dye or other account unlock item used up (ClientItemGenericUnlock,
+    # `AccountHandler.use_dye_item/2`); the client's Item.CodeEnumItemUpdateReason.GenericUnlock
+    generic_unlock: 0x2F,
     reward_rotation: 0x30,
     no_reason: 0x31
   }

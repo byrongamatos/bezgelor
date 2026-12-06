@@ -122,8 +122,8 @@ defmodule BezgelorWorld.Handler.AccountHandler do
   defp consume_packets(model, item, location, bag_index) do
     result =
       if item.quantity > 1,
-        do: {:ok, Inventory.set_stack_count(model, item, item.quantity - 1, :consumed)},
-        else: Inventory.delete(model, {location, bag_index}, :consumed)
+        do: {:ok, Inventory.set_stack_count(model, item, item.quantity - 1, :generic_unlock)},
+        else: Inventory.delete(model, {location, bag_index}, :generic_unlock)
 
     with {:ok, model} <- result,
          {:ok, packets} <- Inventory.commit(model) do
