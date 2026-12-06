@@ -132,6 +132,7 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
   defp check_packets(actions) do
     for {_, opcode, payload} <- actions,
         is_binary(payload),
+        ClientOracle.available?(),
         do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
   end
 
