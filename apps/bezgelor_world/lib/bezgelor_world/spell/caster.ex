@@ -4509,20 +4509,21 @@ defmodule BezgelorWorld.Spell.Caster do
       t.effects != [] and Enum.any?(t.effects, &(not Map.get(&1, :dropped, false)))
     end)
     |> Enum.map(fn t ->
+      sent = Enum.reject(t.effects, &(Map.get(&1, :dropped, false) or Map.get(&1, :proxy, false)))
+      longest = sent |> Enum.map(&(Map.get(&1, :time_remaining) || 0)) |> Enum.max(fn -> 0 end)
+
       %{
         unit_id: t.unit.guid,
         target_flags: target_info_flags(t, caster_guid, self_target?),
         instance_count: 1,
         combat_result: target_combat_result(t.effects),
         effects:
-          t.effects
-          |> Enum.reject(&(Map.get(&1, :dropped, false) or Map.get(&1, :proxy, false)))
-          |> Enum.map(fn e ->
+          Enum.map(sent, fn e ->
             %{
               spell4_effect_id: e.entry.id,
               effect_unique_id: e.effect_unique_id,
               delay_time: if(go_shift > 0 and go_delayed_row?(e.entry), do: go_shift, else: 0),
-              time_remaining: time_remaining(e),
+              time_remaining: time_remaining(e, longest),
               damage: Map.get(e, :damage)
             }
           end)
@@ -4892,16 +4893,18 @@ defmodule BezgelorWorld.Spell.Caster do
     PacketWriter.to_binary(writer)
   end
 
-  # A ServerSpellGo entry's TimeRemaining: the effect's duration; -1 only for an effect that lasts
-  # until removed (`AuraEffects.lasting?/1`); 0 for an instant one (a RavelSignal, a Proxy, a hit).
-  # The client's buff on a target lasts the unsigned maximum of its entries' times (0 there means the
-  # effect's own durationTime), so one -1 made every buff with an instant entry beside it show no
-  # time (Kick's Knockdown, Lightning Rod 39793): docs/research/2026-12-06-buff-time.md.
-  defp time_remaining(e) do
+  # A ServerSpellGo entry's TimeRemaining: the effect's own time; -1 for one that lasts until removed
+  # (`AuraEffects.lasting?/1`). An instant effect (a RavelSignal, a hit) carries the longest time
+  # of its target's entries, or -1 when none has one. The client times a buff by the unsigned
+  # maximum of its entries, so a -1 beside a timed effect left the buff with no time (Kick's
+  # Knockdown, Lightning Rod 39793); and an entry of 0 ends at once and takes its buff with it
+  # (the Rod's RavelSignal 87988, seen in the client): docs/research/2026-12-06-buff-time.md.
+  defp time_remaining(e, longest) do
     cond do
       Map.get(e, :time_remaining, -1) > 0 -> e.time_remaining
       BezgelorWorld.Spell.AuraEffects.lasting?(e.entry) -> -1
-      true -> 0
+      longest > 0 -> longest
+      true -> -1
     end
   end
 
