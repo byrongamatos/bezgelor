@@ -306,7 +306,8 @@ player is within range.
 
 1. **100-75%**: Swing/Swipe autos (70404/70405, derived); **Thunderbolt** (39730,
    three 4.25 m x 4.5 m lines at 0/120/240 degrees, 2 s knockdown, derived) on a
-   random player; **Torrent** (36028 -> 36042: a 6.5 m circle under every player,
+   random player, only after a Gust phase (10 s after it ends, then about every 32 s; retail
+   combat logs, wildstarlogs.com); **Torrent** (36028 -> 36042: a 6.5 m circle under every player,
    coefficients 3 normal / 5 veteran, derived; about 20k on veteran, one dodge
    clears it, reference [DU]).
 2. **Air Shift at 75% and 35%** (35% from retail combat logs on wildstarlogs.com:
@@ -679,7 +680,8 @@ Built from this doc (`docs/research/2026-10-12-stormtalons-lair.md`):
 | Channeler barrier down after a strike | 8.5 s, strike radius 5 m + 1 | derived (63171, TD1829) + guess |
 | Static Wisp rings | 2 at 24 m, 5 at 32 m, 1 at 6 m, 1 at 14 m | reference counts, guess radii |
 | Aethros Gusts / Tempest | 3 / 30 s normal, 15 s veteran, IA 2 / 3 | reference / derived / reference |
-| Thunderbolt / Torrent cadence | 12 s / 16 s | guess |
+| Thunderbolt cadence | 10 s after each Gust phase, then 32 s (none before the first Gusts) | reference (retail combat logs, wildstarlogs.com, four kills) |
+| Torrent cadence | 16 s | guess |
 | Stormtalon Static Wave / Eye thresholds | 87%, 61% / 50% | reference ([DU] veteran) used for normal: guess |
 | Static Wave interrupt armor | 2 normal, 4 veteran (client 3 / 5 read as interrupts needed) | reference |
 | Lightning Strike / Static Charge / Lightning Rod cadence | 10 s / 12 s / 22 s | guess |

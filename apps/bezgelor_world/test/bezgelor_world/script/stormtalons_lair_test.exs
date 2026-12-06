@@ -238,6 +238,13 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> objective(zone, 2380) == :failed end, 2_000)
   end
 
+  test "Aethros's Thunderbolt: none before the first Gusts, 10 s after each Gust phase, then about every 32 s (retail logs)" do
+    doc = BezgelorData.Instances.for_world(382)
+    aethros = Enum.find(doc["encounters"], &(&1["id"] == "aethros"))
+    bolt = Enum.find(aethros["script"]["encounter"]["abilities"], &(&1["name"] == "Thunderbolt"))
+    assert %{"phases" => [3, 5], "first_ms" => 10_000, "every_ms" => 32_000} = bolt
+  end
+
   test "Aethros: Air Shift and Gusts, Tempest broken by interrupts, the second cycle's twisters, his death opens the way" do
     zone = start_lair()
     {ax, ay, az} = aethros_at = {-52.71, -48.69, 220.79}
