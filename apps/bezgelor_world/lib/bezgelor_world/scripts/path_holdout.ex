@@ -222,23 +222,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  @impl true
-  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
-    s = state(ctx)
-
-    if MapSet.member?(s.participants, guid) and not s.done do
-      s = %{s | participants: MapSet.delete(s.participants, guid)}
-
-      if MapSet.size(s.participants) == 0,
-        do: finish(s, :fail_no_participants, ctx, notify: false),
-        else: {[], s}
-    else
-      :ok
-    end
-  end
-
-  def on_remove_from_map(_entity, _ctx), do: :ok
-
   # -- running -----------------------------------------------------------------------
 
   defp release_wave(%{done: true}, _ctx), do: :ok
