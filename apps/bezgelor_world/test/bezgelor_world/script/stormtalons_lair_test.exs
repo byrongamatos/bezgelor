@@ -237,6 +237,27 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert alive(zone, @wisp) == []
   end
 
+  # Fails if the wipe restores only the invulnerable flag: the struck Channeler would keep showing
+  # the opening (63171) and no Sonic Barrier (26613) for the rest of its 8.5 s.
+  test "a wipe puts a struck Channeler's barrier aura back and takes its opening away" do
+    zone = start_lair()
+    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    bw = one!(zone, @blade_wind).entity.guid
+
+    {:ok, :damaged, _} = damage(zone, bw, player, 1)
+    health_to(zone, bw, player, 59)
+    assert state_of(zone, bw).phase == 2
+
+    [c | _] = alive(zone, @channeler)
+    guid = c.entity.guid
+    trigger(zone, "Blade-Wind the Invoker", :on_timer, [:strike_land, c.entity.position])
+    assert eventually(fn -> 63_171 in auras(zone, guid) and 26_613 not in auras(zone, guid) end, 1_000)
+
+    trigger(zone, "Blade-Wind the Invoker", :on_evade, [])
+    assert eventually(fn -> 26_613 in auras(zone, guid) and 63_171 not in auras(zone, guid) end, 2_000)
+    assert flags(zone, guid)[:invulnerable]
+  end
+
   test "tuning: the JSON's damage scale reaches the boss's spell unit (damage-dealt multipliers 141-143)" do
     zone = start_lair()
     bw = one!(zone, @blade_wind)

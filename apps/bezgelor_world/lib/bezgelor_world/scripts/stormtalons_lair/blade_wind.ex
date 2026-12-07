@@ -280,8 +280,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Channeler do
 
   def on_signal(:barrier_up, _data, _ctx), do: [{:apply_aura, :self, @sonic_barrier}]
 
-  # Blade-Wind reset (a wipe): the barrier is back at once.
-  def on_signal(:reset, _data, _ctx), do: [{:cancel_timer, :barrier}, {:set_flags, :self, %{invulnerable: true}}]
+  # Blade-Wind reset (a wipe): the barrier is back at once, its aura with it, and the opening's goes.
+  def on_signal(:reset, _data, _ctx),
+    do: [
+          {:cancel_timer, :barrier},
+          {:set_flags, :self, %{invulnerable: true}},
+          {:remove_aura, :self, @vulnerability},
+          {:apply_aura, :self, @sonic_barrier}
+        ]
 
   def on_signal(_name, _data, _ctx), do: :ok
 
