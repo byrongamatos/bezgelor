@@ -99,7 +99,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
           assert text != ""
         end
 
-        for a <- enc["abilities"], hz = a["hazard"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(hz["creature"]))
+        for a <- enc["abilities"], hz = a["hazard"], id <- per_difficulty(hz["creature"]),
+            do: assert({:ok, _} = BezgelorData.Store.get_creature_full(id))
       end
 
       for d <- doc()["doors"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(d["creature_id"]))
@@ -241,6 +242,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   end
 
   # -- the zone: shared helpers --------------------------------------------------------------------
+
+  defp per_difficulty(%{} = by), do: Map.values(by)
+  defp per_difficulty(v), do: [v]
 
   defp spec(creature_id, opts) do
     spec = spec_for(creature_id)
@@ -471,6 +475,21 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # (17.6 s: the cast time of Exanite Weapon)
       assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000), "phase 1 after the opening"
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
+    end
+
+    test "L9: Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
+      assert Enum.find(spec_for(@trogun).abilities, &(&1.name == "Inferno")).hazard.creature == 51_431
+      assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Inferno")).hazard.creature == 67_360
+
+      spec = spec(@trogun, abilities: ["Inferno"])
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      flush()
+      # (the pull: he may already have aggroed on the player and be invulnerable)
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      assert_action(zone, {:spawn, 51_431, {6.0, 0.0, 0.0}, _}, 3_000)
+      assert_action(zone, {:cast, {:spawned, _}, 51_991, _}, 3_000)
+      assert 51_991 not in casts(zone), "Trogun cast Inferno himself"
     end
 
     test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
