@@ -501,6 +501,31 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert starts |> Enum.map(& &1.caster_id) |> Enum.uniq() |> length() == 3, "one Fissure cast twice"
     end
 
+    test "L9 r2: a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
+      # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; r1 stretched its hazard's 2300 ms stay to every
+      # phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
+      base = spec(@trogun, abilities: ["Inferno"], every: 700)
+
+      abilities =
+        for a <- base.abilities,
+            do: %{a | spell4_id: 66_359, hazard: %{a.hazard | linger_ms: 2_300}}
+
+      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      flush()
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      assert_action(zone, {:timer, {:hazard, _}, 2_300}, 3_000)
+
+      # Eight hazards in about 5.6 s, each gone 2.3 s after it came: at most four tags at any time.
+      hazards = fn -> Enum.count(actions(zone), &match?({_, {:timer, {:hazard, _}, _}}, &1)) end
+      assert eventually(fn -> hazards.() >= 8 end, 10_000)
+
+      key = {:creature, guid, Encounter}
+      tags = BezgelorWorld.Zone.Scripts.get(BezgelorWorld.Zone.ScriptHooks.scripts(BezgelorWorld.CombatCase.zone_state(zone)), key).spawned
+      hazard_tags = for {{name, _}, _} <- tags, String.starts_with?(Atom.to_string(name), "hazard_"), do: name
+      assert length(hazard_tags) <= 4, "#{hazards.()} hazards, #{length(hazard_tags)} tags kept"
+    end
+
     test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
       # (without the opening's 17.6 s channel: the first phase is the plain fight)
       base = spec(@trogun, abilities: ["Forgemaster's Call"], first: 150, every: 60_000)

@@ -6401,7 +6401,7 @@
        ],
        "hazard": {
         "creature": 56572,
-        "linger_ms": 1500,
+        "linger_ms": 2000,
         "level": {
          "normal": 25,
          "veteran": 50

@@ -398,22 +398,14 @@ defmodule BezgelorWorld.Script.Encounter do
           hazard_scale(hazard, tag) ++
           [
             {:cast, {:spawned, tag}, ability.spell4_id, {:spawned, tag}},
-            {:timer, {:hazard, tag}, linger_ms(hazard, ability.spell4_id)}
+            # (its `linger_ms` outlasts the spell's landing: a unit despawned first hit nothing; Homing Barrage and
+            # Snap Trap stayed only as long as their spell and never landed)
+            {:timer, {:hazard, tag}, hazard.linger_ms}
           ]
       end)
 
     # Nobody to aim at: nothing explodes.
     if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
-  end
-
-  # A hazard unit stays until its cast has landed: a `linger_ms` no longer than the cast (Homing Barrage's 1.5 s
-  # missile, the world bosses' bombardments) despawned it first, and nothing hit.
-  @landed_ms 500
-  defp linger_ms(hazard, spell4_id) do
-    case BezgelorData.Store.get(:spells, spell4_id) do
-      {:ok, spell4} -> max(hazard.linger_ms, BezgelorWorld.Spell.CastMethod.duration(spell4) + @landed_ms)
-      _ -> hazard.linger_ms
-    end
   end
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
