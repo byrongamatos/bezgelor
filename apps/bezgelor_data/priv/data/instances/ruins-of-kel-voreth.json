@@ -5998,7 +5998,7 @@
       {
        "id": "2",
        "health_below": 80,
-       "basis": "reference (80%) / guess (that he is untargetable; 26 s, the veteran stage's length from video, as normal was not measured) (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); modelled as invulnerable for 26 s",
+       "basis": "reference (80%) / guess (that he is untargetable, and 26 s, the veteran stage's length from video, as normal was not measured) (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); modelled as invulnerable for 26 s",
        "on_enter": [
         {
          "flags": {
