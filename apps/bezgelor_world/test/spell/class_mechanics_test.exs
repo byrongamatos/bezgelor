@@ -715,7 +715,9 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert {15, -22} in vital_changes(timed)
       assert [{guid, amount}] = for {_t, {:heal, g, a}} <- timed, do: {g, a}
       assert guid == unit.guid and amount > 0 and amount <= 300
-      assert count(timed, :server_combat_log) >= 1
+      # The heal's result rides in the ServerSpellGo (the client logs it from there).
+      assert count(timed, :server_combat_log) == 0
+      assert count(timed, :server_spell_go) >= 1
     end
 
     test "Gate moves the caster 20 m along its facing" do

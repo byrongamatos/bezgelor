@@ -125,8 +125,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
     landed = [{:dealt_heal, caster_unit.guid, target.guid, source}]
 
+    # An instant heal's result rides in its ServerSpellGo entry (`info.damage`), and the client logs
+    # it from there with its spell; only a HoT tick (`periodic: true`) needs the combat log entry.
+    log = if Keyword.get(opts, :periodic, false), do: [{:to_all, :server_combat_log, log}], else: []
+
     {info,
-     [{:to_all, :server_combat_log, log} | heal] ++
+     log ++ heal ++
        threat ++ crit_procs(d, caster_unit, target, source) ++ landed}
   end
 

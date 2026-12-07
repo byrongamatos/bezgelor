@@ -4141,7 +4141,7 @@ defmodule BezgelorWorld.Spell.Caster do
             else: consumed
 
         {Map.put(info, :damage, d),
-         [{:to_all, :server_combat_log, log} | multi_log(d, cast_data)] ++
+         hit_log(opts, log) ++
            consumed ++
            [{:damage, victim.guid, dealt, source}] ++
            threat(victim, caster_unit, effect, dealt) ++
@@ -4151,30 +4151,14 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The Multi-Hit's own combat log entry (the client's CombatLogMultiHit, type 6): the extra
-  # hit's landed amounts, as a plain hit.
-  defp multi_log(%{multi_hit: %{adjusted_damage: amount} = multi} = d, cast_data) do
-    log =
-      encode(%ServerCombatLog{
-        entry:
-          {:multi_hit,
-           %{
-             mitigated_damage: amount,
-             raw_damage: multi.raw_damage,
-             absorption: multi.absorbed_amount,
-             overkill: multi.overkill_amount,
-             target_vulnerable: Map.get(d, :target_vulnerable, false),
-             killed: multi.killed_target,
-             damage_type: d.damage_type,
-             effect_type: @effect_damage,
-             cast_data: cast_data.(@combat_result_hit)
-           }}
-      })
-
-    [{:to_all, :server_combat_log, log}]
+  # A hit's combat log entry goes only with a tick (`periodic_tick/3`; a tick has no Multi-Hit,
+  # DamageCalculator). A direct hit's result, its Multi-Hit's too, rides in its ServerSpellGo target
+  # entry, and the client makes the CombatLogDamage (and CombatLogMultiHit) from that, with the
+  # spell; a ServerCombatLog entry for the same hit made a second event with no spell (seen in the
+  # client, 2026-12-07).
+  defp hit_log(opts, log) do
+    if Keyword.get(opts, :periodic, false), do: [{:to_all, :server_combat_log, log}], else: []
   end
-
-  defp multi_log(_d, _cast_data), do: []
 
   # A critical hit (combat result 1): the attacker's procs on a critical hit (Spell.Procs trigger 145).
   defp crit_procs(%{combat_result: 1}, caster_unit, victim, source),
@@ -4389,7 +4373,7 @@ defmodule BezgelorWorld.Spell.Caster do
           victim,
           p.spell4,
           p.caster,
-          opts
+          [periodic: true] ++ opts
         )
 
       actions
