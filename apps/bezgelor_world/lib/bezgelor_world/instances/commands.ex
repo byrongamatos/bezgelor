@@ -66,7 +66,10 @@ defmodule BezgelorWorld.Instances.Commands do
   def run(["reset"], state), do: run(["reset", "all"], state)
 
   def run(["reset", scope], state) do
-    packets =
+    # The reset's own reply (ServerInstanceResetResult/Failed) is for the
+    # instance settings dialog and isn't sent: the stock addon errors on it
+    # when the dialog hasn't been opened. The GM gets a chat line instead.
+    _packets =
       case scope do
         "all" ->
           Instances.reset(state, :all)
@@ -82,7 +85,7 @@ defmodule BezgelorWorld.Instances.Commands do
           end
       end
 
-    {packets ++ system("Instance reset requested (#{scope})."), state}
+    {system("Instance reset requested (#{scope})."), state}
   end
 
   def run(["kill"], state) do
