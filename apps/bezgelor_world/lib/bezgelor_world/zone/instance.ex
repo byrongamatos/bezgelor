@@ -4406,6 +4406,11 @@ defmodule BezgelorWorld.Zone.Instance do
       {:summon_creature, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
+      # A ForcedMove row that moves the creature itself (Pounce, a charge, a blink to its
+      # target: Spell.SupportEffects), as a player's cast does.
+      {:forced_move, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
       _other, state ->
         state
     end)
