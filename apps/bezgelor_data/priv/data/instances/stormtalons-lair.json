@@ -5601,7 +5601,7 @@
        "phases": [
         3
        ],
-       "basis": "[BW]: replaces Thunder Cross after the last Channeler. Cadence: retail combat logs (wildstarlogs.com reports FNjgpCqrVL47RzX9 fight 20: hits at 165, 191, 217, 241 s, so about every 25 s). The first cast 6 s into phase 3 is a guess: the log does not show when phase 3 began",
+       "basis": "[BW]: the first cast 6 s into phase 3 is a guess (the log does not show when phase 3 began). Replaces Thunder Cross after the last Channeler. Cadence: retail combat logs (wildstarlogs.com reports FNjgpCqrVL47RzX9 fight 20: hits at 165, 191, 217, 241 s, so about every 25 s)",
        "provenance": "guess"
       }
      ],
