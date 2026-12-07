@@ -473,6 +473,17 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
     end
 
+    test "G1: a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
+      spec = spec(@trogun, abilities: ["Volcanic Strike"])
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      flush()
+      health_pct(zone, guid, player, 99)
+      assert state_of(zone, guid).phase == 1, "the pull's own hit entered phase 2"
+      assert {:error, :invulnerable} = damage(zone, guid, player, 5)
+      Process.sleep(1_000)
+      assert 51_970 not in casts(zone), "Volcanic Strike during the opening"
+    end
+
     test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
       # (without the opening's 17.6 s channel: the first phase is the plain fight)
       base = spec(@trogun, abilities: ["Forgemaster's Call"], first: 150, every: 60_000)

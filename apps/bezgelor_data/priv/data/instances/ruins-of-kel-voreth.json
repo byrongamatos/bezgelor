@@ -8094,8 +8094,8 @@
       },
       {
        "id": 2,
-       "health_below": 99.9,
-       "basis": "Phase 1: Volcanic Strike, Forgemaster's Call (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth)",
+       "health_below": 0,
+       "basis": "Phase 1: Volcanic Strike, Forgemaster's Call (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); entered only by the opening's timer (0: a threshold of 99.9 let the pull's own hit skip the opening)",
        "on_enter": [
         {
          "flags": {
