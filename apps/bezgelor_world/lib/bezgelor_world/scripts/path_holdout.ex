@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   participant (`{:path_mission, guid, mission_id, :complete}`).
 
   Args: `%{mission_id, plan, participants: [guid], position, beacon}`.
-  Signals: `{:join, guid}` (another Soldier activated the beacon),
+  Signals: `{:join, guid}` (a Soldier activated the beacon: another joins, one in it gets the status again),
   `:cancel` (GM / portal).
   """
   use BezgelorWorld.Script, name: "PathHoldout"
@@ -119,11 +119,18 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_signal({:join, guid}, _data, ctx) do
     s = state(ctx)
 
-    if s.done or MapSet.member?(s.participants, guid) do
-      :ok
-    else
-      s = %{s | participants: MapSet.put(s.participants, guid)}
-      {[{:packet, guid, status_packet(s, ctx)}], s}
+    cond do
+      s.done ->
+        :ok
+
+      # Already in it (the beacon pressed again, say after a reload): the status again, or nothing answers
+      # (Algoroc 256: the second press of beacon 14050 got no ServerPathSoldierHoldoutStatus).
+      MapSet.member?(s.participants, guid) ->
+        [{:packet, guid, status_packet(s, ctx)}]
+
+      true ->
+        s = %{s | participants: MapSet.put(s.participants, guid)}
+        {[{:packet, guid, status_packet(s, ctx)}], s}
     end
   end
 

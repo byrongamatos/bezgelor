@@ -93,6 +93,41 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Holdout.defend?(PathData.holdout(33))
     end
 
+    test "K4: Northern Wilds 33 and 34 send 3-4 a wave, easy versions first, the boss only in the last (a level-3 player can finish them)" do
+      # 33 (Defend, 4 waves): the Scratcher 36429 / 14054 and the Tracker 17547 / 36442 come easy, then hard;
+      # Chillfang 17546 in wave 2, the Dagunlord 17545 only in the last. (Stacking every earlier wave sent 7.)
+      m33 = PathData.holdout(33)
+      assert Enum.map(0..3, &length(Holdout.wave_creatures(m33, &1))) == [3, 3, 4, 4]
+      assert Enum.all?(0..1, fn w -> Enum.all?(Holdout.wave_creatures(m33, w), &(&1 in [36_429, 17_547])) end)
+      assert Enum.sort(Holdout.wave_creatures(m33, 2)) == [14_054, 14_055, 17_546, 36_442]
+      assert 17_545 in Holdout.wave_creatures(m33, 3) and Holdout.boss_wave?(m33, 3)
+      refute Enum.any?(0..2, &(17_545 in Holdout.wave_creatures(m33, &1)))
+
+      # 34 (Timed, 5 waves): Swordsman 14119 / 36507, Gunner 14120 / 36509, Seer 14118 / 36510; no boss.
+      m34 = PathData.holdout(34)
+      assert Enum.map(0..4, &length(Holdout.wave_creatures(m34, &1))) == [3, 3, 4, 4, 4]
+      assert Enum.sort(Holdout.wave_creatures(m34, 0)) == [14_118, 14_119, 14_120]
+      assert Enum.sort(Holdout.wave_creatures(m34, 4)) == [36_507, 36_509, 36_510, 47_683]
+
+      # every holdout: no wave over 4, the boss in the last wave only
+      for {mission, plan} <- for(m <- [33, 34, 156, 256, 267, 432, 662, 663], do: {m, PathData.holdout(m)}), plan do
+        n = Holdout.wave_count(plan)
+        assert Enum.all?(0..(n - 1), &(length(Holdout.wave_creatures(plan, &1)) <= 4)), "holdout #{mission}"
+        for boss <- plan.boss, w <- 0..(n - 2)//1, do: refute(boss in Holdout.wave_creatures(plan, w), "holdout #{mission}")
+      end
+    end
+
+    test "Algoroc 256: a Soldier already in the holdout who presses the beacon again gets its status (nothing answered)" do
+      plan = PathData.holdout(256)
+      running = %{plan: plan, participants: MapSet.new([7]), wave: 1, mode: :active, started_at: 0, next_wave_at: 30_000, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 256}, nil, running, %{beacon: 99}, %{}, 10_000)
+
+      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{path_soldier_event_id: 26, wave_index: 1}}] =
+               BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+
+      assert BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, %{ctx | state: %{running | done: true}}) == :ok
+    end
+
     test "waves appear on a ring around the holdout" do
       for {x, _y, z} <- Holdout.positions({100.0, 5.0, 100.0}, 1, 4) do
         assert_in_delta :math.sqrt((x - 100) * (x - 100) + (z - 100) * (z - 100)), 20.0, 0.01

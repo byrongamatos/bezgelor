@@ -4390,8 +4390,13 @@ messages; everything below is ours.
   `GetNumNeeded` for the rest. Where: `path/missions.ex` `needed_for/1`.
   Status: designed (datacube count to check in client).
 - **Holdout attackers:** the Creature2 rows whose designer description is
-  tagged `M<mission id>`; a wave is 3 + its index creatures, rising in
-  difficulty, the boss in the last wave; the wave count is the event's
+  tagged `M<mission id>`; a wave does not stack the ones before it: the first
+  half of the waves sends the easy version of each kind (creatures sharing a
+  name, difficulty 2 or less), the second half each kind's harder version (up
+  to difficulty 3), 3 creatures a wave and 4 in the second half when there are
+  kinds enough, a second boss in the wave before the last and the boss in the
+  last (the old 3 + index stacking sent 7 at a level-3 player in Northern
+  Wilds 33); the wave count is the event's
   PathSoldierEventWave rows. Where: `tools/tbl_extractor/path_mission_targets.py`,
   `path_mission_targets.json`. Status: derived (creatures), guess (sizes).
   They and the defend units fight at their own Creature2 level, never the
