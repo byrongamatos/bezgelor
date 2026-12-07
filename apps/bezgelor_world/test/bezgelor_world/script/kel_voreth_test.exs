@@ -430,9 +430,18 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Instance.get_creature(zone, guid).script_flags.moo_spell == 39_290
     end
 
+    test "L4: the Bombshell stage lasts 26 s on both difficulties (video: 25.7 s veteran after Reloaded), not 14 s" do
+      for {creature, phase} <- [{@drokk, "2"}, {@drokk_vet, "v2"}] do
+        %{on_enter: actions} = Enum.find(spec_for(creature).phases, &(&1.id == phase))
+        assert Enum.any?(actions, &match?({:timer, {:enter_phase, _}, 26_000}, &1)), "#{creature} #{phase}: #{inspect(actions, limit: 4)}"
+      end
+    end
+
     test "Homing Barrage: a circle on a random player, four times; at 80% he vanishes, Bombshells detonate, and he returns" do
       capture_events()
       spec = spec(@drokk, abilities: ["Homing Barrage"], first: 150, every: 60_000)
+      # The stage lasts 26 s (L4 test); here 3 s, so the test does not wait it out.
+      spec = %{spec | phases: for(p <- spec.phases, do: %{p | on_enter: for(a <- p.on_enter, do: with({:timer, {:enter_phase, _} = t, 26_000} <- a, do: {:timer, t, 3_000}))})}
       zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}, {:creature, [35_538], BezgelorWorld.Scripts.RuinsOfKelVoreth.BombshellConstruct, nil}])
       player = join(zone, position: {4.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@drokk, {0.0, 0.0, 0.0}, 25}})
@@ -448,8 +457,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> length(creatures_of(zone, 35_538, {600.0, -882.8, 930.0}, 60.0)) == 3 end, 3_000), "three Bombshells"
       assert eventually(fn -> 39_303 in (for({_, {:cast, _, s, _}} <- actions(zone), do: s)) end, 6_000), "Detonate"
 
-      # the interlude ends by itself (14 s)
-      assert eventually(fn -> state_of(zone, guid).phase == "3" end, 17_000), "phase 3 after the interlude"
+      # the interlude ends by itself
+      assert eventually(fn -> state_of(zone, guid).phase == "3" end, 6_000), "phase 3 after the interlude"
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
       assert_receive {:encounter_event, :phase, %{phase: "3", from_phase: "2"}}, 1_000
     end
