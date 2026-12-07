@@ -256,7 +256,7 @@ defmodule BezgelorDb.Accounts do
   Validate a session key with expiration checking.
 
   Used by the World Server to validate session keys issued by the Realm Server.
-  Rejects sessions that are older than the configured TTL (default: 1 hour).
+  Rejects sessions older than `@session_ttl_seconds` (1800 seconds, 30 minutes).
 
   ## Parameters
 
