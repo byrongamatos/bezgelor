@@ -20,8 +20,10 @@ came from server scripts and spawn data. What this derives, and from what:
   M33 - Bruiser"); the number of waves is the event's PathSoldierEventWave rows
   (reference); the wave composition is a guess (compose()): no stacking of
   the earlier waves; the first half sends the easy version of each kind (the
-  creatures that share a name), the second half the harder one, up to
-  difficulty 3; 3 or 4 creatures a wave, a second boss in the wave before the
+  creatures that share a name), the second half every kind: the harder
+  version up to difficulty 3, or the easiest one of a kind whose versions are
+  all harder (they come last); each wave of a half starts where the last left
+  off; 3 or 4 creatures a wave, a second boss in the wave before the
   last and the boss in the last. Some descriptions write
   the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."); those
   are read only for a mission the upper-case tag gives no attacker, and then a
@@ -97,7 +99,7 @@ def tbl(db, name):
 def compose(trash, boss, minis, n, name, c2):
     """The creatures of each of `n` waves (guess, see the module doc). A kind is the creatures that share a name;
     the first half of the waves sends the easy version of each common kind (difficulty 2 or less), the second half
-    each kind's hardest version up to difficulty 3; 3 creatures a wave, 4 in the second half when there are kinds
+    each kind's hardest version up to difficulty 3 (a kind with only harder versions: its easiest one); 3 creatures a wave, 4 in the second half when there are kinds
     enough; a second boss in the wave before the last, the boss in the last."""
     diff = lambda c: c2[c]["creature2DifficultyId"]
     kinds = collections.defaultdict(list)
@@ -105,15 +107,18 @@ def compose(trash, boss, minis, n, name, c2):
         kinds[re.sub(r"\{.*?\}", "", name(c)).strip()].append(c)
     kinds = sorted(kinds.values(), key=lambda k: (diff(k[0]), k[0]))
     easy = [k[0] for k in kinds if diff(k[0]) <= 2] or [k[0] for k in kinds]
-    hard = [([c for c in k if diff(c) <= 3] or k[:1])[-1] for k in kinds]
-    hard = [c for c in hard if diff(c) <= 3] or easy
-    waves = []
+    # every kind comes in the second half: its hardest version up to difficulty 3, or, when all its versions
+    # are harder (designed elites), its easiest one; those kinds sort last, so they come in the last waves
+    hard = [([c for c in k if diff(c) <= 3] or k[:1])[-1] for k in kinds] or easy
+    waves, offset = [], {False: 0, True: 0}
     for i in range(n):
-        pick, cap = (hard, 4) if i >= n // 2 else (easy, 3)
+        second = i >= n // 2
+        pick, cap = (hard, 4) if second else (easy, 3)
         special = boss[:1] if boss and i == n - 1 else minis[:1] if minis and i == n - 2 else []
         size = min(max(len(pick), 3) + len(special), cap) - len(special)
-        # (more kinds than fit: each wave starts where the last left off)
-        wave = [pick[(i * size + j) % len(pick)] for j in range(size)] if pick else []
+        # (more kinds than fit: each wave of a half starts where the last one of that half left off)
+        wave = [pick[(offset[second] + j) % len(pick)] for j in range(size)] if pick else []
+        offset[second] += size
         waves.append(collections.Counter(wave + special))
     return waves
 

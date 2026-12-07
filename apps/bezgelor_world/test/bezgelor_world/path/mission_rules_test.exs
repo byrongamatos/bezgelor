@@ -107,14 +107,48 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       m34 = PathData.holdout(34)
       assert Enum.map(0..4, &length(Holdout.wave_creatures(m34, &1))) == [3, 3, 4, 4, 4]
       assert Enum.sort(Holdout.wave_creatures(m34, 0)) == [14_118, 14_119, 14_120]
-      assert Enum.sort(Holdout.wave_creatures(m34, 4)) == [36_507, 36_509, 36_510, 47_683]
+      assert Enum.sort(Holdout.wave_creatures(m34, 2)) == [36_507, 36_509, 36_510, 47_683]
+      # its elites (difficulty 4, no easier version) come last: Sharpshooter 17592, Brute 36512
+      assert Enum.sort(Holdout.wave_creatures(m34, 4)) == [17_592, 36_510, 36_512, 47_683]
 
-      # every holdout: no wave over 4, the boss in the last wave only
-      for {mission, plan} <- for(m <- [33, 34, 156, 256, 267, 432, 662, 663], do: {m, PathData.holdout(m)}), plan do
+      # every holdout (all 97): no wave over 4, the boss in the last wave only
+      holdouts =
+        Application.app_dir(:bezgelor_data, "priv/data/path_mission_targets.json")
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("holdouts")
+        |> Map.keys()
+
+      assert length(holdouts) == 97
+
+      for {mission, plan} <- for(m <- holdouts, do: {m, PathData.holdout(String.to_integer(m))}) do
+        assert plan, "holdout #{mission}"
         n = Holdout.wave_count(plan)
         assert Enum.all?(0..(n - 1), &(length(Holdout.wave_creatures(plan, &1)) <= 4)), "holdout #{mission}"
         for boss <- plan.boss, w <- 0..(n - 2)//1, do: refute(boss in Holdout.wave_creatures(plan, w), "holdout #{mission}")
       end
+    end
+
+    test "K4 r1: each wave of a half starts where the last left off, so no kind that fits is skipped" do
+      # 2512 (4 waves, 10 kinds, no boss): its second half has 8 slots and sends 8 different kinds; before, the
+      # second wave restarted deep in the list and Creeping Peep 42623 and Creeping Crawler 42624 (both in its
+      # waves before K4) never came
+      kinds = fn m, ws -> ws |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) |> MapSet.new() end
+      assert MapSet.size(kinds.(2512, 2..3)) == 8
+      assert 42_623 in kinds.(2512, 0..3) and 42_624 in kinds.(2512, 0..3)
+      assert 32_066 in kinds.(1766, 0..2), "Scarhide Sureshot"
+      assert 37_530 in kinds.(663, 0..2), "Groundswell Burrow Demolitionist"
+    end
+
+    test "K4 r1: a kind whose versions are all difficulty 4 or more still comes, last, at its easiest" do
+      kinds = fn m -> 0..(Holdout.wave_count(PathData.holdout(m)) - 1) |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) end
+      # Algoroc 256: Crowe Sharpshooter 37298 and Crowe Ex-Soldier 37299; 675: Dominion Captain 37572
+      assert 37_298 in kinds.(256) and 37_299 in kinds.(256)
+      assert 37_572 in kinds.(675)
+      # they come in the last wave, not the first
+      plan = PathData.holdout(256)
+      assert 37_298 in Holdout.wave_creatures(plan, Holdout.wave_count(plan) - 1)
+      refute 37_298 in Holdout.wave_creatures(plan, 0)
     end
 
     test "Algoroc 256: a Soldier already in the holdout who presses the beacon again gets its status (nothing answered)" do

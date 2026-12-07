@@ -137,6 +137,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_signal(:cancel, _data, ctx), do: finish(state(ctx), :script_cancel, ctx)
   def on_signal(_name, _data, _ctx), do: :ok
 
+  # A Soldier who leaves the zone (released to a Holo-Crypt, teleported, logged out) leaves the holdout now,
+  # while the zone can still reach their client: the area check would only find them gone, and say nothing,
+  # so their client kept the holdout open. The others go on; with nobody left it ends (FailLeaveArea).
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+
+    if MapSet.member?(s.participants, guid) and not s.done do
+      s = %{s | participants: MapSet.delete(s.participants, guid)}
+      left = {:packet, guid, ending(s, :fail_leave_area)}
+
+      if MapSet.size(s.participants) == 0 do
+        {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
+        {[left | actions], s}
+      else
+        {[left], s}
+      end
+    else
+      :ok
+    end
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
+
   @impl true
   def on_unit_death(%{type: :player, guid: guid}, _killer, ctx) do
     s = state(ctx)

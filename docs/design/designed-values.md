@@ -4392,9 +4392,12 @@ messages; everything below is ours.
 - **Holdout attackers:** the Creature2 rows whose designer description is
   tagged `M<mission id>`; a wave does not stack the ones before it: the first
   half of the waves sends the easy version of each kind (creatures sharing a
-  name, difficulty 2 or less), the second half each kind's harder version (up
-  to difficulty 3), 3 creatures a wave and 4 in the second half when there are
-  kinds enough, a second boss in the wave before the last and the boss in the
+  name, difficulty 2 or less), the second half every kind: its harder version
+  (up to difficulty 3), or its easiest one when all its versions are harder
+  (difficulty 4 or more: those kinds come last, in the last waves), each wave of
+  a half starting where the last left off; 3 creatures a wave and 4 in the
+  second half when there are kinds enough (a kind that does not fit the slots
+  does not come), a second boss in the wave before the last and the boss in the
   last (the old 3 + index stacking sent 7 at a level-3 player in Northern
   Wilds 33); the wave count is the event's
   PathSoldierEventWave rows. Where: `tools/tbl_extractor/path_mission_targets.py`,
