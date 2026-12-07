@@ -526,6 +526,31 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert length(hazard_tags) <= 4, "#{hazards.()} hazards, #{length(hazard_tags)} tags kept"
     end
 
+    test "L9 r3: Metal Maw Prime's Reckless Plasma Barrage (66608) stays long enough to land" do
+      # Its hazard stayed 800 ms against the spell's 1500 ms: 0 of 10 missiles landed. Trogun's Inferno ability
+      # carries it here, with the world boss's own hazard entry.
+      plasma =
+        Application.app_dir(:bezgelor_data, "priv/data/instances/world-bosses.json")
+        |> File.read!()
+        |> Jason.decode!()
+        |> get_in(["instances", Access.all(), "encounters", Access.all(), "script", "encounter", "abilities"])
+        |> List.flatten()
+        |> Enum.filter(&(is_map(&1) and &1["spell4_id"] == 66_608 and is_map(&1["hazard"])))
+
+      assert length(plasma) == 2
+      [%{"hazard" => %{"creature" => creature, "linger_ms" => linger}} | _] = plasma
+
+      base = spec(@trogun, abilities: ["Inferno"], every: 4_000)
+      abilities = for a <- base.abilities, do: %{a | spell4_id: 66_608, hazard: %{a.hazard | creature: creature, linger_ms: linger}}
+      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      # Each missile's start, then its go (it landed) or nothing (its unit went first): count the goes.
+      {starts, goes} = plasma_casts(MapSet.new(), [], System.monotonic_time(:millisecond) + 9_000)
+      assert MapSet.size(starts) >= 2, "Plasma Barrage casts: #{MapSet.size(starts)}"
+      assert Enum.count(goes, &MapSet.member?(starts, &1)) >= 1, "none of #{MapSet.size(starts)} landed (stay #{linger} ms)"
+    end
+
     test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
       # (without the opening's 17.6 s channel: the first phase is the plain fight)
       base = spec(@trogun, abilities: ["Forgemaster's Call"], first: 150, every: 60_000)
@@ -556,6 +581,19 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   end
 
   # The ServerSpellStart of Inferno (51991) the player has seen, and sees until `deadline`.
+  defp plasma_casts(starts, goes, deadline) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        start = BezgelorWorld.Test.SpellPacketDecode.start(data)
+        plasma_casts(if(start.spell4_id == 66_608, do: MapSet.put(starts, start.server_unique_id), else: starts), goes, deadline)
+
+      {:sent, :server_spell_go, data, _} ->
+        plasma_casts(starts, [BezgelorWorld.Test.SpellPacketDecode.go(data).server_unique_id | goes], deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> {starts, goes}
+    end
+  end
+
   defp inferno_starts(acc, deadline) do
     receive do
       {:sent, :server_spell_start, data, _} ->
