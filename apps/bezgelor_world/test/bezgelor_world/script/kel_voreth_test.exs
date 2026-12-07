@@ -481,15 +481,24 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Enum.find(spec_for(@trogun).abilities, &(&1.name == "Inferno")).hazard.creature == 51_431
       assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Inferno")).hazard.creature == 67_360
 
-      spec = spec(@trogun, abilities: ["Inferno"])
+      spec = spec(@trogun, abilities: ["Inferno"], every: 4_000)
       {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
       flush()
       # (the pull: he may already have aggroed on the player and be invulnerable)
       damage(zone, guid, player, 1)
       assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
-      assert_action(zone, {:spawn, 51_431, {6.0, 0.0, 0.0}, _}, 3_000)
-      assert_action(zone, {:cast, {:spawned, _}, 51_991, _}, 3_000)
+      assert_action(zone, {:spawn, 51_431, {6.0, +0.0, +0.0}, _}, 3_000)
       assert 51_991 not in casts(zone), "Trogun cast Inferno himself"
+
+      # Three Infernos, three Fissures standing (180 s each): each Fissure casts its own Inferno once, at itself.
+      # (with one tag per ability, every standing Fissure recast each new Inferno at the oldest: 1 + 2 + 3 casts)
+      fissures = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 51_431, _, _}}, &1)) end
+      assert eventually(fn -> fissures.() == 3 end, 10_000)
+      starts = inferno_starts([], System.monotonic_time(:millisecond) + 2_500)
+      assert fissures.() == 3
+      assert length(starts) == 3, "Inferno casts: #{inspect(starts)}"
+      assert Enum.all?(starts, &(&1.caster_id == &1.primary_target_id)), "a Fissure cast at another: #{inspect(starts)}"
+      assert starts |> Enum.map(& &1.caster_id) |> Enum.uniq() |> length() == 3, "one Fissure cast twice"
     end
 
     test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
@@ -518,6 +527,17 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # the lanes are around his forge: they reach Trogun, and the map script loses challenge 977
       assert eventually(fn -> lost?(zone, 977) end, 40_000), "challenge 977 lost"
       assert eventually(fn -> creatures_of(zone, 53_854, forge, 200.0) == [] end, 10_000), "the spheres are gone"
+    end
+  end
+
+  # The ServerSpellStart of Inferno (51991) the player has seen, and sees until `deadline`.
+  defp inferno_starts(acc, deadline) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        start = BezgelorWorld.Test.SpellPacketDecode.start(data)
+        inferno_starts(if(start.spell4_id == 51_991, do: acc ++ [start], else: acc), deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> acc
     end
   end
 
