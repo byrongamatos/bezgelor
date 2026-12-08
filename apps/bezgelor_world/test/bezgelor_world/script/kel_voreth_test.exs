@@ -477,7 +477,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
     end
 
-    test "L9: Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
+    test "Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
       assert Enum.find(spec_for(@trogun).abilities, &(&1.name == "Inferno")).hazard.creature == 51_431
       assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Inferno")).hazard.creature == 67_360
 
@@ -502,8 +502,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     end
 
     test "a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
-      # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; r1 stretched its hazard's 2300 ms stay to every
-      # phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
+      # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; an earlier version stretched its hazard's 2300 ms
+      # stay to every phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
       base = spec(@trogun, abilities: ["Inferno"], every: 700)
 
       abilities =
