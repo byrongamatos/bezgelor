@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       end
     end
 
-    test "K4 r1: each wave of a half starts where the last left off, so no kind that fits is skipped" do
+    test "each wave of a half starts where the last left off, so no kind that fits is skipped" do
       # 2512 (4 waves, 10 kinds, no boss): its second half has 8 slots and sends 8 different kinds; before, the
       # second wave restarted deep in the list and Creeping Peep 42623 and Creeping Crawler 42624 (both in its
       # waves before K4) never came
@@ -140,7 +140,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert 37_530 in kinds.(663, 0..2), "Groundswell Burrow Demolitionist"
     end
 
-    test "K4 r1: a kind whose versions are all difficulty 4 or more still comes, last, at its easiest" do
+    test "a kind whose versions are all difficulty 4 or more still comes, last, at its easiest" do
       kinds = fn m -> 0..(Holdout.wave_count(PathData.holdout(m)) - 1) |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) end
       # Algoroc 256: Crowe Sharpshooter 37298 and Crowe Ex-Soldier 37299; 675: Dominion Captain 37572
       assert 37_298 in kinds.(256) and 37_299 in kinds.(256)
