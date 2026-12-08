@@ -501,7 +501,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert starts |> Enum.map(& &1.caster_id) |> Enum.uniq() |> length() == 3, "one Fissure cast twice"
     end
 
-    test "L9 r2: a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
+    test "a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
       # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; r1 stretched its hazard's 2300 ms stay to every
       # phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
       base = spec(@trogun, abilities: ["Inferno"], every: 700)
@@ -526,7 +526,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert length(hazard_tags) <= 4, "#{hazards.()} hazards, #{length(hazard_tags)} tags kept"
     end
 
-    test "L9 r3: Metal Maw Prime's Reckless Plasma Barrage (66608) stays long enough to land" do
+    test "Metal Maw Prime's Reckless Plasma Barrage (66608) stays long enough to land" do
       # Its hazard stayed 800 ms against the spell's 1500 ms: 0 of 10 missiles landed. Trogun's Inferno ability
       # carries it here, with the world boss's own hazard entry.
       plasma =
