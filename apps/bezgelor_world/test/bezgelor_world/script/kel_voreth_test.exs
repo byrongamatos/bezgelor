@@ -430,7 +430,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Instance.get_creature(zone, guid).script_flags.moo_spell == 39_290
     end
 
-    test "L4: the Bombshell stage lasts 26 s on both difficulties (video: 25.7 s veteran after Reloaded), not 14 s" do
+    test "the Bombshell stage lasts 26 s on both difficulties (video: 25.7 s veteran after Reloaded), not 14 s" do
       for {creature, phase} <- [{@drokk, "2"}, {@drokk_vet, "v2"}] do
         %{on_enter: actions} = Enum.find(spec_for(creature).phases, &(&1.id == phase))
         assert Enum.any?(actions, &match?({:timer, {:enter_phase, _}, 26_000}, &1)), "#{creature} #{phase}: #{inspect(actions, limit: 4)}"
@@ -440,7 +440,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "Homing Barrage: a circle on a random player, four times; at 80% he vanishes, Bombshells detonate, and he returns" do
       capture_events()
       spec = spec(@drokk, abilities: ["Homing Barrage"], first: 150, every: 60_000)
-      # The stage lasts 26 s (L4 test); here 3 s, so the test does not wait it out.
+      # The stage lasts 26 s (the test above); here 3 s, so the test does not wait it out.
       spec = %{spec | phases: for(p <- spec.phases, do: %{p | on_enter: for(a <- p.on_enter, do: with({:timer, {:enter_phase, _} = t, 26_000} <- a, do: {:timer, t, 3_000}))})}
       zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}, {:creature, [35_538], BezgelorWorld.Scripts.RuinsOfKelVoreth.BombshellConstruct, nil}])
       player = join(zone, position: {4.0, 0.0, 0.0})
