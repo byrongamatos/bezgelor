@@ -473,7 +473,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
     end
 
-    test "G1: a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
+    test "a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
       spec = spec(@trogun, abilities: ["Volcanic Strike"])
       {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
       flush()
