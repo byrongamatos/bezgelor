@@ -94,6 +94,10 @@ defmodule BezgelorData.TerrainTest do
     assert_in_delta Terrain.height("Flagged", 4101.0, -2554.0), -719.375, 0.001
     assert [h] = Terrain.heights("Flagged", [{4102.5, -2553.5}])
     assert_in_delta h, -719.375, 0.001
+
+    # At 100 m the raw value is 17184 (0x4320): bit 14 is height, so only the top bit may be masked.
+    write_map(@tmp, "FlaggedHigh", 72, 59, fn _, _ -> 100.0 end, [{0, 0}])
+    assert_in_delta Terrain.height("FlaggedHigh", 4096.0, -2560.0), 100.0, 0.001
   end
 
   test "heights/2 reads several points with one open, nil where there is no terrain" do
