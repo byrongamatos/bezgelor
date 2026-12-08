@@ -340,7 +340,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
 
     test "a Soldier who leaves the zone mid-holdout (a Holo-Crypt release) is told it ended for them (FailLeaveArea)" do
-      # K4 drills: a bot released to the Holo-Crypt never got an end packet, so its client kept the holdout open
+      # In bot drills a bot released to the Holo-Crypt never got an end packet, so its client kept the holdout open
       {zone, guid} = start_fray(9_101_054)
       beacon = spawn_beacon(zone, @fray_beacon, @fray_place, 10)
       Instance.activate_unit(zone, guid, beacon, :plain)

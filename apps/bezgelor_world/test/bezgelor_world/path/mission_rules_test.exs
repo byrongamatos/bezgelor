@@ -93,7 +93,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Holdout.defend?(PathData.holdout(33))
     end
 
-    test "K4: Northern Wilds 33 and 34 send 3-4 a wave, easy versions first, the boss only in the last (a level-3 player can finish them)" do
+    test "Northern Wilds 33 and 34 send 3-4 a wave, easy versions first, the boss only in the last (a level-3 player can finish them)" do
       # 33 (Defend, 4 waves): the Scratcher 36429 / 14054 and the Tracker 17547 / 36442 come easy, then hard;
       # Chillfang 17546 in wave 2, the Dagunlord 17545 only in the last. (Stacking every earlier wave sent 7.)
       m33 = PathData.holdout(33)
@@ -132,7 +132,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     test "each wave of a half starts where the last left off, so no kind that fits is skipped" do
       # 2512 (4 waves, 10 kinds, no boss): its second half has 8 slots and sends 8 different kinds; before, the
       # second wave restarted deep in the list and Creeping Peep 42623 and Creeping Crawler 42624 (both in its
-      # waves before K4) never came
+      # waves) never came
       kinds = fn m, ws -> ws |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) |> MapSet.new() end
       assert MapSet.size(kinds.(2512, 2..3)) == 8
       assert 42_623 in kinds.(2512, 0..3) and 42_624 in kinds.(2512, 0..3)
